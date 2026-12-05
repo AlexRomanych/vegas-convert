@@ -144,10 +144,10 @@ pub async fn get_materials_lookup(pool: &PgPool) -> Result<HashMap<String, HashM
 }
 
 
-
 // __ Задаем недостающие свойства материалам
 pub fn parse_ppu_density_static(code: &str) -> f64 {
     match code {
+        "000018372" => 28.2, //	AIRFOAM (28)
         "000042336" => 18.0, //	ППУ 1825 конв толщ 2 см
         "000040710" => 20.0, //	ППУ 2036
         "000000698" => 22.0, //	ППУ 2240
@@ -185,7 +185,7 @@ pub fn parse_ppu_density_dynamic(name: &str) -> Option<u32> {
 // __ Добавляем недостающие свойства (например плотность в ППУ)
 pub fn add_properties(materials: &mut HashMap<String, Material>) {
     for (code_1c, material) in materials.iter_mut() {
-        if material.is_category() && material.name.contains("ППУ ") {
+        if material.is_category() && (material.name.contains("ППУ ") || material.name.contains("AIRFOAM ")) {
             let density = parse_ppu_density_static(code_1c);
             if density != 0.0 {
                 // 1. Безопасно получаем мутабельную ссылку на внутреннюю HashMap.
@@ -198,7 +198,7 @@ pub fn add_properties(materials: &mut HashMap<String, Material>) {
                 // Важно: значения должны быть приведены к типу serde_json::Value
                 map.insert("Плотность".to_string(), Value::from(density.to_string()));
                 map.insert("ВидОбъекта".to_string(), Value::from("НастилМатериалы"));
-                
+
                 material.set_properties_map();
                 material.set_properties_map_numeric();
             }
